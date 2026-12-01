@@ -107,11 +107,9 @@ These are produced by a model trained to correct the flux errors of non-variable
 objects so that their reduced χ² is close to unity. The corrected values may be
 useful for light-curve fitting. The ``*_flag`` columns are ``True`` when the
 ratio between the original and corrected error falls outside the ``[0.1, 50]``
-interval. The method is described in Malanchev et al. (in prep); the source code
+interval. The method is described in `Malanchev et al. (2026) <https://ui.adsabs.harvard.edu/abs/2026arXiv261133419M>`_; the source code
 is available in the `uncle-val <https://github.com/lincc-frameworks/uncle-val>`_
 repository.
-
-.. Placeholder: add the Malanchev et al. (in prep) reference/link once available.
 
 **Corrected magnitude error.** A ``psfMagErr_corrected`` subcolumn is added to
 the nested forced-source columns, derived from ``psfFluxErr_corrected`` in the
@@ -231,8 +229,9 @@ How to cite
 ------------------------------------------------------
 
 If you use LSDB or these catalogs in published research, please follow the
-citation instructions on the :doc:`citation page </citation>`. If you use the
-corrected flux-error columns, please also cite Malanchev et al. (in prep).
+citation instructions on the :doc:`citation page </citation>`, which include
+the DP2 paper `Malanchev et al. (2026) <https://ui.adsabs.harvard.edu/abs/2026arXiv261133419M>`_. That paper also describes
+the corrected flux-error columns.
 
 
 Caveats
