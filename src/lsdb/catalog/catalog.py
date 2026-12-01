@@ -213,8 +213,7 @@ class Catalog(HealpixDataset):
         if len(batches) == 0:
             return self.meta.copy()
 
-        result = pd.concat(batches)
-        return npd.NestedFrame(result)
+        return pd.concat(batches)
 
     def query(self, expr: str) -> Catalog:
         """Filters catalog and respective margin, if it exists, using a complex query expression

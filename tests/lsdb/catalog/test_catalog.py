@@ -213,7 +213,7 @@ def test_catalog_compute_streaming_with_distributed_client(small_sky_order1_cata
 def test_catalog_compute_streaming_empty_catalog(small_sky_order1_catalog):
     pixel_search = lsdb.PixelSearch.from_radec(80.0, 33.0)
     empty_catalog = small_sky_order1_catalog.search(pixel_search)
-    result = empty_catalog.compute(streaming=True).sort_index()
+    result = empty_catalog.compute(streaming=True)
     assert len(result) == 0
     assert list(result.columns) == list(small_sky_order1_catalog.columns)
 
@@ -225,7 +225,7 @@ def tests_catalog_compute_streaming_search(small_sky_order1_catalog):
     search_df = search_catalog.compute(streaming=True)
     ra_values = search_df[small_sky_order1_catalog.hc_structure.catalog_info.ra_column]
     dec_values = search_df[small_sky_order1_catalog.hc_structure.catalog_info.dec_column]
-    assert len(search_df) < len(small_sky_order1_catalog.compute())
+    pd.testing.assert_frame_equal(search_df.sort_index(), search_catalog.compute(streaming=False))
     assert all(299 <= ra <= 300 for ra in ra_values)
     assert all(-40 <= dec <= -39 for dec in dec_values)
 
