@@ -1361,7 +1361,11 @@ def test_moc_footprint_downsample(small_sky_catalog):
     assert max_order == 5
 
     expected = MOC.from_string("1/44-46 2/188 190")
-    assert small_sky_catalog.moc_footprint(2) == expected == small_sky_catalog.hc_structure.moc.degrade_to_order(2)
+    assert (
+        small_sky_catalog.moc_footprint(2)
+        == expected
+        == small_sky_catalog.hc_structure.moc.degrade_to_order(2)
+    )
 
 
 def test_moc_footprint_rejects_resolution_too_big(small_sky_order1_catalog, small_sky_catalog):
@@ -1397,3 +1401,9 @@ def test_moc_footprint_warns_when_catalog_modified(small_sky_order1_catalog):
     with pytest.warns(UserWarning, match="modified catalog"):
         res = small_sky_order1_catalog.moc_footprint()
         assert isinstance(res, MOC)
+
+
+def test_moc_footprint_raises_when_moc_missing(small_sky_order1_catalog):
+    small_sky_order1_catalog.hc_structure.moc = None
+    with pytest.raises(ValueError, match="No MOC available"):
+        res = small_sky_order1_catalog.moc_footprint()

@@ -6,7 +6,7 @@ import sys
 import warnings
 from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Iterable, Literal, Type, cast, overload
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Literal, Optional, Type, cast, overload
 
 import astropy
 import dask.dataframe as dd
@@ -2007,7 +2007,7 @@ class HealpixDataset:
             f"Expect up to {disk_size} on DISK."
         )
 
-    def moc_footprint(self, resolution: int | str = None) -> MOC:
+    def moc_footprint(self, resolution: Optional[int | str] = None) -> MOC:
         """Return the catalog's MOC at the requested resolution.
 
         Parameters
@@ -2031,6 +2031,8 @@ class HealpixDataset:
         """
         if not self.hc_structure.unmodified:
             warnings.warn("Calling moc_footprint on a modified catalog. Results may be inaccurate.")
+        if not isinstance(self.hc_structure.moc, MOC):
+            raise ValueError("No MOC available")
         if resolution is None:
             return self.hc_structure.moc
         elif isinstance(resolution, int):
