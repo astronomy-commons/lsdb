@@ -149,69 +149,6 @@ class HealpixDataset:
             raise ValueError("Original catalog schema is not available")
         return self.hc_structure.original_schema
 
-    # NOTE deprecate this?
-    def _compute_column_size_ratio(self) -> float | None:
-        """Compute the ratio of loaded column sizes to original column sizes based on Arrow schema.
-
-        Uses the Arrow schema data types to estimate the actual memory footprint of columns,
-        always including the index column in the calculation.
-
-        Returns
-        -------
-        float
-            Ratio of loaded columns size to original columns size
-        """
-
-        # Get the original schema if available, otherwise use current schema
-        original_schema = self.hc_structure.original_schema
-        if original_schema is None:
-            return None
-
-        current_schema = get_arrow_schema(self._operation.meta)
-
-        for field in current_schema:
-            if field.name not in original_schema.names:
-                return None
-
-        # Helper function to estimate size of an Arrow type
-        def estimate_type_size(arrow_type: pa.DataType) -> int | None:
-            """Estimate the size in bytes of an Arrow data type using PyArrow's bit_width when available."""
-            # For fixed-width types, use bit_width
-            try:
-                return arrow_type.bit_width // 8  # Convert bits to bytes
-            except (AttributeError, TypeError, ValueError):
-                return None
-
-        original_field_sizes = [estimate_type_size(field.type) for field in original_schema]
-        if any(size is None for size in original_field_sizes):
-            snapshot_info = self.hc_structure.snapshot.catalog_info if self.hc_structure.snapshot else None
-            original_size_per_row = (
-                snapshot_info.hats_estsize * 1024 / snapshot_info.total_rows
-                if snapshot_info and snapshot_info.hats_estsize and snapshot_info.total_rows
-                else None
-            )
-        else:
-            original_size_per_row = sum(original_field_sizes)  # type: ignore[arg-type]
-
-        if original_size_per_row is None:
-            return None
-
-        # Compute total size of loaded columns (including index)
-        loaded_size = 0.0
-        non_fixed_column = False
-
-        for field in current_schema:
-            field_size = estimate_type_size(field.type)
-            if field_size is not None:
-                loaded_size += field_size
-            else:
-                non_fixed_column = True
-
-        if non_fixed_column:
-            total_fixed_size_per_row = sum(size for size in original_field_sizes if size is not None)
-            loaded_size += original_size_per_row - total_fixed_size_per_row
-
-        return loaded_size / original_size_per_row
 
     def est_size(self) -> float | None:
         """Estimate the size of the catalog in KiB
