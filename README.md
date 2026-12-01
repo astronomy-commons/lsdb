@@ -45,6 +45,8 @@ If you use LSDB in your work, please cite the conference proceedings:
 
 If you use Rubin Data Preview 1 (DP1) with LSDB, please also cite: ["Variability-finding in Rubin Data Preview 1 with LSDB"](https://ui.adsabs.harvard.edu/abs/2025arXiv250623955M).
 
+If you use Rubin Data Preview 2 (DP2) with LSDB, please also cite: ["Photometric Uncertainty Correction for Time-Domain Surveys: Vera C. Rubin Data Preview 2 Case Study"](https://ui.adsabs.harvard.edu/abs/2026arXiv261133419M).
+
 Find full citation information [here](./CITATION.bib).
 
 To explore the science enabled by LSDB, browse our [NASA ADS library of papers using LSDB](https://ui.adsabs.harvard.edu/public-libraries/6PlU_HPIQw6Riwl7ywyV0A).
