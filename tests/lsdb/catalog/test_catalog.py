@@ -175,7 +175,7 @@ def test_catalog_compute_streaming_shows_progress_bar(small_sky_order1_catalog, 
     tqdm_spy = mocker.spy(lsdb.catalog.catalog, "tqdm")
     _ = small_sky_order1_catalog.compute(streaming=True, progress_bar=True)
     assert tqdm_spy.call_count == 1
-    assert tqdm_spy.call_args.kwargs == {"desc": "Computing Catalog", "disable": False, "total": 5}
+    assert tqdm_spy.call_args.kwargs == {"desc": "Computing Catalog", "disable": False, "total": 4}
 
 
 def test_catalog_compute_streaming_without_progress_bar(small_sky_order1_catalog, mocker):

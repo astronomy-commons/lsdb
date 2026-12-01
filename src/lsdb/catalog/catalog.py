@@ -200,8 +200,9 @@ class Catalog(HealpixDataset):
 
         tqdm_kwargs = {} if tqdm_kwargs is None else {**tqdm_kwargs}
         tqdm_kwargs["disable"] = tqdm_kwargs.get("disable", not progress_bar)
-        total_batches = catalog_stream.npartitions // partitions_per_chunk + 1
-        tqdm_kwargs["total"] = tqdm_kwargs.get("total", total_batches)
+        batch_count, remainder = divmod(catalog_stream.npartitions, partitions_per_chunk)
+        total_batch_count = batch_count + min(remainder, 1)
+        tqdm_kwargs["total"] = tqdm_kwargs.get("total", total_batch_count)
         tqdm_kwargs["desc"] = tqdm_kwargs.get("desc", "Computing Catalog")
 
         batches = []
