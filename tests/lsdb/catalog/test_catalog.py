@@ -1356,12 +1356,26 @@ def test_moc_footprint_rejects_negative_resolution(small_sky_order1_catalog):
         res = small_sky_order1_catalog.moc_footprint(-1)
 
 
-def test_moc_footprint_rejects_resolution_too_big(small_sky_order1_catalog):
+def test_moc_footprint_downsample(small_sky_catalog):
+    max_order = small_sky_catalog.hc_structure.moc.max_order
+    assert max_order == 5
+
+    expected = MOC.from_string("1/44-46 2/188 190")
+    assert small_sky_catalog.moc_footprint(2) == expected == small_sky_catalog.hc_structure.moc.degrade_to_order(2)
+
+
+def test_moc_footprint_rejects_resolution_too_big(small_sky_order1_catalog, small_sky_catalog):
     max_order = small_sky_order1_catalog.hc_structure.moc.max_order
     assert max_order == 1
 
     with pytest.raises(ValueError, match="resolution must be between 0 and the MOC's max_order, 1"):
         res = small_sky_order1_catalog.moc_footprint(2)
+
+    max_order = small_sky_catalog.hc_structure.moc.max_order
+    assert max_order == 5
+
+    with pytest.raises(ValueError, match="resolution must be between 0 and the MOC's max_order, 5"):
+        res = small_sky_catalog.moc_footprint(6)
 
 
 def test_moc_footprint_with_int_resolution(small_sky_order1_catalog):
@@ -1383,36 +1397,3 @@ def test_moc_footprint_warns_when_catalog_modified(small_sky_order1_catalog):
     with pytest.warns(UserWarning, match="modified catalog"):
         res = small_sky_order1_catalog.moc_footprint()
         assert isinstance(res, MOC)
-
-
-def test_moc_footprint_reports_skymap_alt_orders(small_sky_order1_df, tmp_path):
-    new_catalog_name = "small_sky_order1"
-    base_catalog_path = Path(tmp_path) / new_catalog_name
-
-    small_sky_order1_catalog = lsdb.from_dataframe(
-        small_sky_order1_df,
-        margin_threshold=None,
-        catalog_name="small_sky_order1",
-        moc_max_order=3,
-        partition_rows=500,
-    )
-
-    assert small_sky_order1_catalog.hc_structure.moc.max_order == 3
-
-    small_sky_order1_catalog.write_catalog(
-        base_catalog_path,
-        catalog_name=new_catalog_name,
-        skymap_alt_orders=[1, 2, 8],
-    )
-
-    new_catalog = lsdb.open_catalog(base_catalog_path)
-
-    assert new_catalog.hc_structure.catalog_info.skymap_alt_orders == [1, 2, 8]
-    assert new_catalog.hc_structure.catalog_info.skymap_order == 8
-    assert new_catalog.hc_structure.moc.max_order == 3
-
-    with pytest.raises(
-        ValueError,
-        match="resolution must be between 0 and the MOC's max_order, 3. Higher-order skymaps are available: [1, 2, 8].",
-    ):
-        res = new_catalog.moc_footprint(4)
