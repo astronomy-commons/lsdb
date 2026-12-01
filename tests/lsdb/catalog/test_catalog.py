@@ -1348,12 +1348,12 @@ def test_moc_footprint_from_pixel_tree(small_sky_order1_catalog):
 
 def test_moc_footprint_rejects_improper_str_arg(small_sky_order1_catalog):
     with pytest.raises(ValueError, match='resolution must be int, "pixel-tree", or None.'):
-        res = small_sky_order1_catalog.moc_footprint("invalid")
+        _ = small_sky_order1_catalog.moc_footprint("invalid")
 
 
 def test_moc_footprint_rejects_negative_resolution(small_sky_order1_catalog):
     with pytest.raises(ValueError, match="resolution must be between 0 and the MOC's max_order"):
-        res = small_sky_order1_catalog.moc_footprint(-1)
+        _ = small_sky_order1_catalog.moc_footprint(-1)
 
 
 def test_moc_footprint_downsample(small_sky_catalog):
@@ -1373,13 +1373,13 @@ def test_moc_footprint_rejects_resolution_too_big(small_sky_order1_catalog, smal
     assert max_order == 1
 
     with pytest.raises(ValueError, match="resolution must be between 0 and the MOC's max_order, 1"):
-        res = small_sky_order1_catalog.moc_footprint(2)
+        _ = small_sky_order1_catalog.moc_footprint(2)
 
     max_order = small_sky_catalog.hc_structure.moc.max_order
     assert max_order == 5
 
     with pytest.raises(ValueError, match="resolution must be between 0 and the MOC's max_order, 5"):
-        res = small_sky_catalog.moc_footprint(6)
+        _ = small_sky_catalog.moc_footprint(6)
 
 
 def test_moc_footprint_with_int_resolution(small_sky_order1_catalog):
@@ -1406,4 +1406,4 @@ def test_moc_footprint_warns_when_catalog_modified(small_sky_order1_catalog):
 def test_moc_footprint_raises_when_moc_missing(small_sky_order1_catalog):
     small_sky_order1_catalog.hc_structure.moc = None
     with pytest.raises(ValueError, match="No MOC available"):
-        res = small_sky_order1_catalog.moc_footprint()
+        _ = small_sky_order1_catalog.moc_footprint()

@@ -2035,15 +2035,15 @@ class HealpixDataset:
             raise ValueError("No MOC available")
         if resolution is None:
             return self.hc_structure.moc
-        elif isinstance(resolution, int):
-            max_order = self.hc_structure.moc.max_order
-            if not (0 <= resolution <= max_order):
-                raise ValueError(f"resolution must be between 0 and the MOC's max_order, {max_order}.")
-            return self.hc_structure.moc.degrade_to_order(resolution)
-        elif isinstance(resolution, str):
+        if isinstance(resolution, str):
             if str.lower(resolution).strip() != "pixel-tree":
                 raise ValueError('resolution must be int, "pixel-tree", or None.')
             return self.hc_structure.pixel_tree.to_moc()
+        assert isinstance(resolution, int)
+        max_order = self.hc_structure.moc.max_order
+        if not 0 <= resolution <= max_order:
+            raise ValueError(f"resolution must be between 0 and the MOC's max_order, {max_order}.")
+        return self.hc_structure.moc.degrade_to_order(resolution)
 
 
 def _compare_radec_cols(orig_df, res_df, ra_column, dec_column):
