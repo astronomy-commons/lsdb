@@ -217,7 +217,7 @@ class HealpixDataset:
         """Estimate the size of the catalog in KiB
 
         Size estimate is based on the estimated size in the metadata, scaled by the ratio of loaded to
-        original columns and partitions.
+        original partitions. Column ratio is no longer considered, so the actual size might be smaller.
         """
         if self.hc_structure.catalog_info.hats_estsize is not None:
             snapshot = self.hc_structure.snapshot
