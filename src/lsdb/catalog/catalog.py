@@ -9,6 +9,7 @@ import dask.dataframe as dd
 import hats as hc
 import nested_pandas as npd
 import pandas as pd
+from dask.base import get_scheduler
 from deprecated import deprecated  # type: ignore
 from hats.catalog.catalog_collection import CatalogCollection
 from hats.catalog.catalog_extension import CatalogExtension as HCCatalogExtension
@@ -17,6 +18,7 @@ from hats.catalog.index.index_catalog import IndexCatalog as HCIndexCatalog
 from hats.pixel_math import HealpixPixel
 from hats.pixel_math.spatial_index import SPATIAL_INDEX_COLUMN, SPATIAL_INDEX_ORDER
 from pandas._typing import Renamer
+from tqdm.auto import tqdm
 from typing_extensions import Self
 from upath import UPath
 
@@ -156,6 +158,63 @@ class Catalog(HealpixDataset):
         if self.hc_collection is None:
             return {}
         return dict(self.hc_collection.all_extensions or {})
+
+    def compute(
+        self, progress_bar: bool = True, tqdm_kwargs: dict | None = None, *, streaming: bool = False
+    ) -> npd.NestedFrame:
+        """Compute dask distributed dataframe to pandas dataframe.
+
+        Note:
+            This method materializes the computation result in memory. If the
+            computation is expected to be time- or memory-intensive, we recommend
+            using ``Catalog.write_catalog`` instead. It supports automatic resumption
+            via ``resume=True``, which allows recovery from both interruptions and
+            late-breaking errors in long-running computations.
+
+        Parameters
+        ----------
+        progress_bar : bool, default True
+            If True, shows a progress bar for the computation process. Defaults to True
+        tqdm_kwargs : dict, default None
+            Additional kwargs to pass to the tqdm progress bar.
+        streaming : bool, default False
+            If True, collects the result from a stream of partitions. This will avoid
+            eagerly building the computation task graph possibly reducing the memory
+            required. The trade-off is ``streaming=True`` will most likely be slower
+            in most cases. Default is False
+        """
+        if not streaming:
+            return super().compute(progress_bar=progress_bar, tqdm_kwargs=tqdm_kwargs)
+
+        client = getattr(get_scheduler(), "__self__", None)
+        partitions_per_chunk = 1 if client is None else len(client.scheduler_info()["workers"])
+
+        from lsdb.streams import CatalogStream  # pylint: disable=import-outside-toplevel
+
+        catalog_stream = CatalogStream(
+            self,
+            client,
+            partitions_per_chunk=partitions_per_chunk,
+            shuffle=False,
+        )
+
+        tqdm_kwargs = {} if tqdm_kwargs is None else {**tqdm_kwargs}
+        tqdm_kwargs["disable"] = tqdm_kwargs.get("disable", not progress_bar)
+        batch_count, remainder = divmod(catalog_stream.npartitions, partitions_per_chunk)
+        total_batch_count = batch_count + min(remainder, 1)
+        tqdm_kwargs["total"] = tqdm_kwargs.get("total", total_batch_count)
+        tqdm_kwargs["desc"] = tqdm_kwargs.get("desc", "Computing Catalog")
+
+        batches = []
+        for batch in tqdm(catalog_stream, **tqdm_kwargs):
+            if len(batch) == 0:
+                continue
+            batches.append(batch)
+
+        if len(batches) == 0:
+            return self.meta.copy()
+
+        return pd.concat(batches)
 
     def query(self, expr: str) -> Catalog:
         """Filters catalog and respective margin, if it exists, using a complex query expression

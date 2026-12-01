@@ -165,6 +165,71 @@ def test_catalog_compute_empty_with_distributed_client(small_sky_order1_catalog)
     assert list(result.columns) == list(small_sky_order1_catalog.columns)
 
 
+def test_catalog_compute_streaming_equals_ddf_compute(small_sky_order1_catalog):
+    lsdb_compute = small_sky_order1_catalog.compute(streaming=True).sort_index()
+    dask_compute = small_sky_order1_catalog.to_dask_dataframe().compute().sort_index()
+    pd.testing.assert_frame_equal(lsdb_compute, dask_compute)
+
+
+def test_catalog_compute_streaming_shows_progress_bar(small_sky_order1_catalog, mocker):
+    tqdm_spy = mocker.spy(lsdb.catalog.catalog, "tqdm")
+    _ = small_sky_order1_catalog.compute(streaming=True, progress_bar=True)
+    assert tqdm_spy.call_count == 1
+    assert tqdm_spy.call_args.kwargs == {"desc": "Computing Catalog", "disable": False, "total": 4}
+
+
+def test_catalog_compute_streaming_without_progress_bar(small_sky_order1_catalog, mocker):
+    tqdm_spy = mocker.spy(lsdb.catalog.catalog, "tqdm")
+    _ = small_sky_order1_catalog.compute(streaming=True, progress_bar=False)
+    assert tqdm_spy.call_count == 1
+    assert tqdm_spy.call_args.kwargs["disable"]
+
+
+def test_catalog_compute_streaming_override_progress_bar_kwargs(small_sky_order1_catalog, mocker):
+    tqdm_spy = mocker.spy(lsdb.catalog.catalog, "tqdm")
+    tqdm_kwargs = {"desc": "Custom Desc", "ascii": True}
+    _ = small_sky_order1_catalog.compute(streaming=True, progress_bar=True, tqdm_kwargs=tqdm_kwargs)
+    assert tqdm_spy.call_count == 1
+    assert tqdm_spy.call_args.kwargs.items() > tqdm_kwargs.items()
+
+
+@pytest.mark.parametrize("scheduler", ("threads", "processes", "synchronous", "single-threaded"))
+def test_catalog_compute_streaming_with_local_scheduler(small_sky_order1_catalog, scheduler):
+    expected = small_sky_order1_catalog.compute()
+    with dask.config.set(scheduer=scheduler):
+        result = small_sky_order1_catalog.compute(streaming=True).sort_index()
+    assert isinstance(result, npd.NestedFrame)
+    pd.testing.assert_frame_equal(result, expected)
+
+
+def test_catalog_compute_streaming_with_distributed_client(small_sky_order1_catalog):
+    expected = small_sky_order1_catalog.compute()
+    with local_client():
+        result = small_sky_order1_catalog.compute(streaming=True).sort_index()
+    assert isinstance(result, npd.NestedFrame)
+    pd.testing.assert_frame_equal(result, expected)
+
+
+def test_catalog_compute_streaming_empty_catalog(small_sky_order1_catalog):
+    pixel_search = lsdb.PixelSearch.from_radec(80.0, 33.0)
+    empty_catalog = small_sky_order1_catalog.search(pixel_search)
+    result = empty_catalog.compute(streaming=True)
+    assert len(result) == 0
+    assert list(result.columns) == list(small_sky_order1_catalog.columns)
+
+
+def tests_catalog_compute_streaming_search(small_sky_order1_catalog):
+    # making the search small enough to ensure that at least one chunk
+    # processed by the streaming ends up with zero rows.
+    search_catalog = small_sky_order1_catalog.box_search(ra=(299, 300), dec=(-40, -39))
+    search_df = search_catalog.compute(streaming=True)
+    ra_values = search_df[small_sky_order1_catalog.hc_structure.catalog_info.ra_column]
+    dec_values = search_df[small_sky_order1_catalog.hc_structure.catalog_info.dec_column]
+    pd.testing.assert_frame_equal(search_df.sort_index(), search_catalog.compute(streaming=False))
+    assert all(299 <= ra <= 300 for ra in ra_values)
+    assert all(-40 <= dec <= -39 for dec in dec_values)
+
+
 def test_catalog_iloc_raises_error(small_sky_order1_catalog):
     with pytest.raises(NotImplementedError, match="computing the entire catalog"):
         _ = small_sky_order1_catalog.iloc[0]
