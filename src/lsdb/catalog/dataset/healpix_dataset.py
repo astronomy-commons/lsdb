@@ -149,7 +149,6 @@ class HealpixDataset:
             raise ValueError("Original catalog schema is not available")
         return self.hc_structure.original_schema
 
-
     def est_size(self) -> float | None:
         """Estimate the size of the catalog in KiB
 

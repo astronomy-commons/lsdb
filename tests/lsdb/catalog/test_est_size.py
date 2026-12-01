@@ -6,7 +6,6 @@ from hats.catalog.catalog_snapshot import CatalogSnapshot
 
 import lsdb
 from lsdb.catalog.dataset.healpix_dataset import COMPUTE_SIZE_WARNING_THRESHOLD_KiB
-from lsdb.io.schema import get_arrow_schema
 
 
 def _row_bytes(schema):
@@ -54,7 +53,8 @@ def test_est_size_scales_with_partition_subset(small_sky_order1_catalog):
 
 def test_est_size_only_scales_with_partition_ratio(small_sky_order1_default_cols_catalog):
     """Test that the estimated size only scales with the partition ratio.
-    I.e. when both columns and rows are subsetted, the estimated size is the same as if only rows had been subsetted.
+    I.e. when both columns and rows are subsetted, the estimated size is the same
+    as if only rows had been subsetted.
     """
     cat = small_sky_order1_default_cols_catalog
     hats_estsize = cat.hc_structure.catalog_info.hats_estsize
