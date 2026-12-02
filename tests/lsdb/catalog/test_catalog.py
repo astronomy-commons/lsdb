@@ -19,7 +19,7 @@ from hats.inspection._plotting import _get_fov_moc_from_wcs
 from hats.io.paths import get_healpix_from_path
 from hats.pixel_math import HealpixPixel
 from hats.pixel_math.spatial_index import SPATIAL_INDEX_COLUMN
-from mocpy import WCS
+from mocpy import MOC, WCS
 from nested_pandas.datasets import generate_data
 
 import lsdb
@@ -1406,3 +1406,95 @@ def test_filter_empty_catalog_and(small_sky_order1_catalog):
     assert isinstance(computed, npd.NestedFrame)
     assert len(computed) == 0
     assert computed.columns.tolist() == empty_catalog.columns.tolist()
+
+
+def test_moc_footprint_default(small_sky_order1_catalog):
+    res = small_sky_order1_catalog.moc_footprint()
+    assert isinstance(res, MOC)
+
+    expected = MOC.from_string("0/11 1/")
+    assert small_sky_order1_catalog.hc_structure.moc == expected == res
+
+
+def test_moc_footprint_from_pixel_tree(small_sky_order1_catalog):
+    res = small_sky_order1_catalog.moc_footprint("pixel-tree")
+    assert isinstance(res, MOC)
+
+    expected = MOC.from_string("0/11 1/")
+    assert small_sky_order1_catalog.hc_structure.pixel_tree.to_moc() == expected == res
+
+
+def test_moc_footprint_rejects_improper_str_arg(small_sky_order1_catalog):
+    with pytest.raises(ValueError, match='resolution must be int, "pixel-tree", or None.'):
+        _ = small_sky_order1_catalog.moc_footprint("invalid")
+
+
+def test_moc_footprint_rejects_negative_resolution(small_sky_order1_catalog):
+    with pytest.raises(ValueError, match="resolution must be between 0 and the MOC's max_order"):
+        _ = small_sky_order1_catalog.moc_footprint(-1)
+
+
+def test_moc_footprint_downsample(small_sky_catalog):
+    max_order = small_sky_catalog.hc_structure.moc.max_order
+    assert max_order == 5
+
+    expected = MOC.from_string("1/44-46 2/188 190")
+    assert (
+        small_sky_catalog.moc_footprint(2)
+        == expected
+        == small_sky_catalog.hc_structure.moc.degrade_to_order(2)
+    )
+
+
+def test_moc_footprint_rejects_resolution_too_big(small_sky_order1_catalog, small_sky_catalog):
+    max_order = small_sky_order1_catalog.hc_structure.moc.max_order
+    assert max_order == 1
+
+    with pytest.raises(ValueError, match="resolution must be between 0 and the MOC's max_order, 1"):
+        _ = small_sky_order1_catalog.moc_footprint(2)
+
+    max_order = small_sky_catalog.hc_structure.moc.max_order
+    assert max_order == 5
+
+    with pytest.raises(ValueError, match="resolution must be between 0 and the MOC's max_order, 5"):
+        _ = small_sky_catalog.moc_footprint(6)
+
+
+def test_moc_footprint_with_int_resolution(small_sky_order1_catalog):
+    with pytest.warns(
+        UserWarning, match="The new order is more precise than the current order, nothing done."
+    ):
+        res = small_sky_order1_catalog.moc_footprint(1)
+    expected = MOC.from_string("0/11 1/")
+    assert small_sky_order1_catalog.hc_structure.moc == expected == res
+
+    expected = MOC.from_string("0/11")
+    res = small_sky_order1_catalog.moc_footprint(0)
+    assert small_sky_order1_catalog.hc_structure.moc.degrade_to_order(0) == expected == res
+
+
+def test_moc_footprint_warns_when_catalog_modified(small_sky_order1_catalog):
+    small_sky_order1_catalog = small_sky_order1_catalog.query("dec > -30.0")
+    assert not small_sky_order1_catalog.hc_structure.unmodified
+    with pytest.warns(UserWarning, match="modified catalog"):
+        res = small_sky_order1_catalog.moc_footprint()
+        assert isinstance(res, MOC)
+
+
+def test_moc_footprint_raises_when_moc_missing(small_sky_order1_catalog):
+    small_sky_order1_catalog.hc_structure.moc = None
+    with pytest.raises(ValueError, match="No MOC available"):
+        _ = small_sky_order1_catalog.moc_footprint()
+
+
+def test_moc_footprint_respects_spatial_filter(small_sky_order1_collection_catalog):
+    p1 = SkyCoord(-30, -30, unit="deg")
+    p2 = SkyCoord(-60, -30, unit="deg")
+
+    full_moc = small_sky_order1_collection_catalog.moc_footprint()
+    assert full_moc.contains_skycoords(p1).all()
+    assert full_moc.contains_skycoords(p2).all()
+
+    quarter_moc = small_sky_order1_collection_catalog.cone_search(-30, -30, 1 * 3600).moc_footprint()
+    assert quarter_moc.contains_skycoords(p1).all()
+    assert not quarter_moc.contains_skycoords(p2).any()

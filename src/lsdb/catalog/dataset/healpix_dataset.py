@@ -6,7 +6,7 @@ import sys
 import warnings
 from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Iterable, Literal, Type, cast, overload
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Literal, Optional, Type, cast, overload
 
 import astropy
 import dask.dataframe as dd
@@ -1941,6 +1941,58 @@ class HealpixDataset:
             f"Expect up to {mem_size} in MEMORY.\n"
             f"Expect up to {disk_size} on DISK."
         )
+
+    def moc_footprint(self, resolution: Optional[int | str] = None) -> MOC:
+        """Return the catalog's MOC at the requested resolution.
+
+        A MOC (Multi-Order Coverage map) is a map of all HEALPix pixels that contain the catalog's entries.
+        To see a visualization of the MOC, use HealpixDataset.plot_coverage().
+        See the mocpy library for more details.
+
+        This function returns the catalog's MOC, optionally downsampling it to a lower resolution
+        (HEALPix order). Alternatively, the MOC can be calculated from the catalog's pixel tree,
+        a different data structure that encodes the same information.
+
+        Parameters
+        ----------
+        resolution: int | str, default None
+            if None, then return the existing MOC from the catalog's underlying HATS catalog.
+            if int, then then return the existing MOC, downsampled to the requested HEALPix order.
+                resolution must be between 0 and the MOC's max_order (no upsampling).
+                resolution values greater than the existing MOC's max_order raise ValueError.
+            if str, and resolution == 'pixel-tree', then calculate the MOC from the pixel tree
+                of the underlying HATS catalog. Other strings raise ValueError.
+
+        Returns
+        -------
+        mocpy.MOC
+
+        Notes
+        -----
+        This method does not compute the catalog. If the catalog has been changed by crossmatch(),
+        query(), or map_partitions(), then the returned MOC may contain pixels that are no longer present.
+
+        However, spatial filters, like HealpixDataset.cone_search(), or lsdb.open_catalog(search_filter=...),
+        are applied and represented in the MOC.
+        """
+        if not self.hc_structure.unmodified:
+            warnings.warn(
+                "Calling moc_footprint on a modified catalog. "
+                "Results may be inaccurate, overestimating the coverage."
+            )
+        if not isinstance(self.hc_structure.moc, MOC):
+            raise ValueError("No MOC available. Use the pixel tree instead: moc_footprint('pixel-tree')")
+        if resolution is None:
+            return self.hc_structure.moc
+        if isinstance(resolution, str):
+            if str.lower(resolution).strip() != "pixel-tree":
+                raise ValueError('resolution must be int, "pixel-tree", or None.')
+            return self.hc_structure.pixel_tree.to_moc()
+        assert isinstance(resolution, int)
+        max_order = self.hc_structure.moc.max_order
+        if not 0 <= resolution <= max_order:
+            raise ValueError(f"resolution must be between 0 and the MOC's max_order, {max_order}.")
+        return self.hc_structure.moc.degrade_to_order(resolution)
 
 
 def _compare_radec_cols(orig_df, res_df, ra_column, dec_column):
