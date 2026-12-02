@@ -1407,3 +1407,16 @@ def test_moc_footprint_raises_when_moc_missing(small_sky_order1_catalog):
     small_sky_order1_catalog.hc_structure.moc = None
     with pytest.raises(ValueError, match="No MOC available"):
         _ = small_sky_order1_catalog.moc_footprint()
+
+
+def test_moc_footprint_respects_spatial_filter(small_sky_order1_collection_catalog):
+    p1 = SkyCoord(-30, -30, unit="deg")
+    p2 = SkyCoord(-60, -30, unit="deg")
+
+    full_moc = small_sky_order1_collection_catalog.moc_footprint()
+    assert full_moc.contains_skycoords(p1).all()
+    assert full_moc.contains_skycoords(p2).all()
+
+    quarter_moc = small_sky_order1_collection_catalog.cone_search(-30, -30, 1 * 3600).moc_footprint()
+    assert quarter_moc.contains_skycoords(p1).all()
+    assert not quarter_moc.contains_skycoords(p2).any()

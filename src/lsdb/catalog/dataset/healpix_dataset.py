@@ -2010,24 +2010,35 @@ class HealpixDataset:
     def moc_footprint(self, resolution: Optional[int | str] = None) -> MOC:
         """Return the catalog's MOC at the requested resolution.
 
+        A MOC (Multi-Order Coverage map) is a map of all HEALPix pixels that contain the catalog's entries.
+        To see a visualization of the MOC, use HealpixDataset.plot_coverage().
+        See the mocpy library for more details.
+
+        This function returns the catalog's MOC, optionally downsampling it to a lower resolution
+        (HEALPix order). Alternatively, the MOC can be calculated from the catalog's pixel tree,
+        a different data structure that encodes the same information.
+
         Parameters
         ----------
         resolution: int | str, default None
-            if None, then return the existing MOC from the catalog's hc_structure.
-            if int, then then return the existing MOC, downsampled to the requested order.
-                resolution values greater than the existing MOC raise ValueError.
-            if str, and resolution == 'pixel-tree', then calculate the MOC from the catalog's
-                hc_structure.pixel_tree, e.g. "covered" for a catalog pixel, "not covered" for no pixel.
-                Other strings raise ValueError.
+            if None, then return the existing MOC from the catalog's underlying HATS catalog.
+            if int, then then return the existing MOC, downsampled to the requested HEALPix order.
+                resolution must be between 0 and the MOC's max_order (no upsampling).
+                resolution values greater than the existing MOC's max_order raise ValueError.
+            if str, and resolution == 'pixel-tree', then calculate the MOC from the pixel tree
+                of the underlying HATS catalog. Other strings raise ValueError.
 
         Returns
         -------
-        moc: mocpy.MOC
+        mocpy.MOC
 
         Notes
         -----
-        This method never computes. If crossmatching, filtering, or map_partitions have occurred,
-        then a warning is logged to inform the user that results might be inaccurate.
+        This method does not compute the catalog. If the catalog has been changed by crossmatch(),
+        query(), or map_partitions(), then the returned MOC may contain pixels that are no longer present.
+
+        However, spatial filters, like HealpixDataset.cone_search(), or lsdb.open_catalog(search_filter=...),
+        are applied and represented in the MOC.
         """
         if not self.hc_structure.unmodified:
             warnings.warn("Calling moc_footprint on a modified catalog. Results may be inaccurate.")
