@@ -2041,9 +2041,12 @@ class HealpixDataset:
         are applied and represented in the MOC.
         """
         if not self.hc_structure.unmodified:
-            warnings.warn("Calling moc_footprint on a modified catalog. Results may be inaccurate.")
+            warnings.warn(
+                "Calling moc_footprint on a modified catalog. "
+                "Results may be inaccurate, overestimating the coverage."
+            )
         if not isinstance(self.hc_structure.moc, MOC):
-            raise ValueError("No MOC available")
+            raise ValueError("No MOC available. Use the pixel tree instead: moc_footprint('pixel-tree')")
         if resolution is None:
             return self.hc_structure.moc
         if isinstance(resolution, str):
