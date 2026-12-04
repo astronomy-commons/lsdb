@@ -285,8 +285,8 @@ cat.plot_coverage()
 # Sky HEALPix map
 cat.plot_pixels()
 
-# Sky point density map (using `hats` library)
-hats.inspection.plot_density(cat.hc_structure)
+# Sky point density map
+cat.plot_density()
 
 # Per-column statistics (mean, min, max, etc.)
 column_stats = cat.aggregate_column_statistics()
