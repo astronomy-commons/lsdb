@@ -3,7 +3,7 @@ from __future__ import annotations
 import warnings
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Callable, Literal, overload
+from typing import TYPE_CHECKING, Any, Callable, Literal, overload
 
 import dask.dataframe as dd
 import hats as hc
@@ -57,6 +57,10 @@ from lsdb.operations.functions.merge_catalog_functions import (
 from lsdb.operations.functions.merge_map_catalog_data import merge_map_catalog_data
 from lsdb.operations.lsdb_ops import MapPartitions
 from lsdb.operations.operation import Operation
+
+if TYPE_CHECKING:
+    from astropy.visualization.wcsaxes import WCSAxes
+    from matplotlib.figure import Figure
 
 
 def _default_suffixes(left_name: str, right_name: str) -> tuple[str, str]:
@@ -1828,3 +1832,34 @@ class Catalog(HealpixDataset):
                 npix_suffix=npix_suffix,
                 npix_parquet_name=npix_parquet_name,
             )
+
+    def plot_density(self, **kwargs) -> tuple[Figure, WCSAxes]:
+        """Create a visual map of the density of input points of a catalog on-disk.
+
+        Parameters
+        ----------
+        **kwargs
+            Additional keyword arguments to pass to hats.Catalog.plot_density
+
+        Returns
+        -------
+        tuple[Figure, WCSAxes]
+
+        Raises
+        ------
+        ValueError
+            if the catalog is not on disk.
+
+        Examples
+        --------
+        Plot density for a small synthetic catalog:
+
+        >>> import lsdb
+        >>> from lsdb import generate_data
+        >>> nf = generate_data(10000, 5, seed=0, ra_range=(0.0, 30.0), dec_range=(-5.0, 5.0))
+        >>> catalog = lsdb.from_dataframe(nf.compute()[["ra", "dec", "id"]])
+        >>> catalog.write_catalog("my-catalog", overwrite=True)
+        >>> catalog = lsdb.open_catalog("my-catalog")
+        >>> fig, ax = catalog.plot_density()  # doctest: +SKIP
+        """
+        return self.hc_structure.plot_density(**kwargs)
