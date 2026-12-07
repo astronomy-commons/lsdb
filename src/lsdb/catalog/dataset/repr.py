@@ -69,7 +69,7 @@ class CatalogRepr:
         est_size = self.catalog.est_size()
         if est_size is not None:
             lines.append(
-                "The full catalog with all columns has an estimated size of "
+                "This catalog with all columns has an estimated size of "
                 f"{file_size(int(est_size * 1024))}"
             )
         if has_statistics:
