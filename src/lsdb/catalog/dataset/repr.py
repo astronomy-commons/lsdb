@@ -8,6 +8,8 @@ from dask.dataframe.core import _repr_data_series
 from hats.pixel_math import HealpixPixel
 from human_readable import file_size, int_comma
 
+from lsdb.catalog.dataset.repr_html import render_html
+
 if TYPE_CHECKING:
     from lsdb.catalog.dataset.healpix_dataset import HealpixDataset
 
@@ -55,9 +57,7 @@ class CatalogRepr:
         return f"lsdb Catalog {self.catalog.name}:\n{body}\n{footer}"
 
     def _render_html(self, data: pd.DataFrame, has_statistics: bool) -> str:
-        body = data.to_html(max_rows=_REPR_MAX_ROWS, show_dimensions=False, notebook=True)
-        footer = "".join(f"<div>{line}</div>" for line in self._footer_lines(has_statistics))
-        return f"<div><strong>lsdb Catalog {self.catalog.name}:</strong></div>{body}{footer}"
+        return render_html(self.catalog, data, has_statistics)
 
     def _footer_lines(self, has_statistics: bool) -> list[str]:
         loaded_cols = len(self.catalog.columns)

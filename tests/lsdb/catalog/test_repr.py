@@ -1,23 +1,27 @@
+from xml.etree import ElementTree
+
 import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pytest
+from dask.callbacks import Callback
+from hats.pixel_math import HealpixPixel
 
 import lsdb
 from lsdb.catalog.dataset.repr import CatalogRepr, _make_pixel_range
+from lsdb.catalog.dataset.repr_html import _pixel_plot
 
 
 def _assert_statistics(catalog, *, shown):
     """Assert whether the statistics table is rendered.
 
-    By default, the view shows a placeholder table with "..." for each column.
+    By default, text shows placeholders and HTML lists the selected column definitions.
     When statistics are available and the user has requested them, the view
     shows a table with the '{min}..{max}' ranges for each column, plus a footer
     legend explaining the notation.
     """
     text, html = repr(catalog), catalog._repr_html_()
     assert ("..." not in text) == shown
-    assert ("..." not in html) == shown
     assert ("{min}..{max} ranges" in text) == shown
     assert ("{min}..{max} ranges" in html) == shown
 
@@ -28,8 +32,12 @@ def test_catalog_repr(small_sky_order1_catalog, repr_method):
     assert small_sky_order1_catalog.name in text
     assert str(small_sky_order1_catalog.get_ordered_healpix_pixels()[0]) in text
     assert str(small_sky_order1_catalog.get_ordered_healpix_pixels()[-1]) in text
-    assert "available columns in the catalog have been loaded" in text
-    assert "estimated size of" in text
+    if repr_method == "__repr__":
+        assert "available columns in the catalog have been loaded" in text
+        assert "estimated size of" in text
+    else:
+        assert "Selected columns" in text
+        assert "Estimated size" in text
     assert "{min}..{max} ranges" not in text
 
 
@@ -40,9 +48,14 @@ def test_catalog_repr_empty(small_sky_order1_catalog, repr_method):
     text = getattr(cat, repr_method)()
     assert cat.name in text
     assert "Empty Catalog" in text
-    assert "npartitions=0" in text
-    assert "available columns in the catalog have been loaded" in text
-    assert "estimated size of 0 Bytes" in text
+    if repr_method == "__repr__":
+        assert "npartitions=0" in text
+        assert "available columns in the catalog have been loaded" in text
+        assert "estimated size of 0 Bytes" in text
+    else:
+        assert "Selected columns" in text
+        assert "<dt>Sky partitions</dt><dd>0</dd>" in text
+        assert "0 Bytes" in text
     assert "{min}..{max} ranges" not in text
 
 
@@ -196,3 +209,81 @@ def test_missing_min_max_in_pixel_range():
     index = [*stats_by_pixel, "no_stats"]
     values = _make_pixel_range(index, stats_by_pixel, min_col, max_col, pa.int64())
     assert values == ["None..nan", "0..inf", "<NA>..NaT", "..."]
+
+
+def test_html_schema_is_compact_and_lazy(small_sky_order1_catalog, monkeypatch):
+    def unexpected(*_args, **_kwargs):
+        pytest.fail("Rendering a catalog must not execute tasks or read records")
+
+    for method in ("compute", "head", "plot_pixels", "per_partition_statistics"):
+        monkeypatch.setattr(small_sky_order1_catalog, method, unexpected)
+    with Callback(start=unexpected):
+        html = small_sky_order1_catalog._repr_html_()
+    schema_table = html.split("<table", 1)[1].split("</table>", 1)[0]
+    assert schema_table.count("<tr") == len(small_sky_order1_catalog.columns) + 1
+    assert "<th>Column</th>" in schema_table
+    assert "<th>Type</th>" in schema_table
+    assert "Columns in this view" in html
+    assert "catalog.head()" in html
+    assert "reads data" in html
+    assert "Getting started</a>" in html
+    assert "<svg" in html
+    assert "Sky partition map" in html
+
+
+def test_html_escapes_names_and_metadata(small_sky_order1_catalog):
+    catalog = small_sky_order1_catalog
+    catalog.hc_structure.catalog_info.catalog_name = '<script>alert("name")</script>'
+    catalog.hc_structure.schema = pa.schema(
+        [pa.field("ra", pa.float64(), metadata={b"unit": b"<b>deg</b>"})],
+        metadata={b"IVOA.VOTable-Parquet.content": b"""<VOTABLE xmlns="http://www.ivoa.net/xml/VOTable/v1.3">
+              <RESOURCE><TABLE><FIELD name="ra" unit="deg" ucd="pos.eq.ra">
+                <DESCRIPTION>&lt;script&gt;alert('metadata')&lt;/script&gt;</DESCRIPTION>
+              </FIELD><FIELD name="unselected" unit="should-not-appear"/>
+              </TABLE></RESOURCE></VOTABLE>"""},
+    )
+    html = catalog._repr_html_()
+    assert "<script>" not in html
+    assert "&lt;script&gt;" in html
+    assert "&lt;b&gt;deg&lt;/b&gt;" in html
+    assert "pos.eq.ra" in html
+    assert "should-not-appear" not in html
+    assert "Column metadata / VOTable schema" in html
+
+
+def test_html_invalid_votable_is_optional(small_sky_order1_catalog):
+    catalog = small_sky_order1_catalog
+    catalog.hc_structure.schema = catalog.hc_structure.schema.with_metadata(
+        {b"IVOA.VOTable-Parquet.content": b"not xml"}
+    )
+    assert "Column metadata / VOTable schema" not in catalog._repr_html_()
+
+
+def test_html_no_columns(small_sky_order1_catalog):
+    html = small_sky_order1_catalog[[]]._repr_html_()
+    assert "Selected columns" in html
+    assert "<dd>0 / 5</dd>" in html
+    assert "More inspection" in html
+
+
+def test_inline_map_is_bounded(monkeypatch):
+    def unexpected(*_args, **_kwargs):
+        pytest.fail("Large catalogs must not compute inline pixel geometry")
+
+    monkeypatch.setattr("lsdb.catalog.dataset.repr_html.cdshealpix.vertices", unexpected)
+    assert "Inline map omitted" in _pixel_plot([None] * 257)
+    assert "No sky partitions" in _pixel_plot([])
+
+
+def test_inline_map_covers_poles_and_ra_seam():
+    # The twelve order-zero cells tile the entire sky, including both poles and RA=0.
+    # Their projected polygon areas must add up to the entire rectangular map.
+    markup = _pixel_plot([HealpixPixel(0, pixel) for pixel in range(12)])
+    root = ElementTree.fromstring(f"<div>{markup}</div>")
+    area = 0
+    for polygon in root.iter("polygon"):
+        points = np.array([list(map(float, point.split(","))) for point in polygon.attrib["points"].split()])
+        x, y = points.T
+        area += abs(np.dot(x, np.roll(y, 1)) - np.dot(y, np.roll(x, 1))) / 2
+    # The renderer duplicates each cell at -360, 0, and +360 for viewport clipping.
+    assert area / 3 == pytest.approx(600 * 240, abs=1)

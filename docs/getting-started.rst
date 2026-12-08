@@ -105,7 +105,17 @@ Catalog, and specify which columns we want to use from it.
 
 
 Here we can see the lazy representation of an LSDB catalog object, showing its metadata such as the column
-names and their types without loading any data. The rows are displayed using literal ... placeholders to indicate that values are not materialized until explicitly requested.
+names and their types without loading any records. In notebooks, the HTML summary shows a
+list of column names and types beside a sky partition map, followed by inspection suggestions and
+documentation links. Each row describes a column, not a catalog record.
+For up to 256 partitions, the lightweight map shows partition boundaries rather than source positions;
+larger catalogs provide guidance for plotting the full map explicitly. Available Arrow column metadata
+and embedded VOTable field metadata appear in an expandable section. The plain-text representation
+uses literal ``...`` placeholders for values that have not been materialized.
+
+Opening a catalog with ``show_statistics=True`` displays available per-partition min/max statistics
+instead of the column list. This may read statistics metadata, but does not compute catalog
+records. To preview actual records, call ``catalog.head()`` explicitly.
 
 .. important::
 
