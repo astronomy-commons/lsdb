@@ -2,6 +2,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 import hats as hc
+import numpy as np
 import pandas as pd
 from hats.io.paths import get_data_thumbnail_pointer
 from hats.testing import assert_catalog_info_is_correct
@@ -59,3 +60,26 @@ def test_save_margin_catalog(small_sky_xmatch_margin_catalog, tmp_path):
     # Sneak in test on data thumbnails: only main catalogs have them
     data_thumbnail_pointer = get_data_thumbnail_pointer(base_catalog_path)
     assert not data_thumbnail_pointer.exists()
+
+
+def test_margin_partitions_keep_rows_after_roundtrip(tmp_path):
+    """Margin rows sit outside the pixel their partition file is named after.
+
+    A partition selection must not filter those rows by the file's own pixel, or
+    the margin comes back empty after a round trip (issue #1732).
+    """
+    rng = np.random.default_rng(0)
+    df = pd.DataFrame(
+        {
+            "ra": np.concatenate([rng.uniform(44.9, 45.1, 50), rng.uniform(80, 82, 50)]),
+            "dec": np.concatenate([rng.uniform(10, 12, 50), rng.uniform(-30, -28, 50)]),
+        }
+    )
+    catalog = lsdb.from_dataframe(df, lowest_order=0, highest_order=0, margin_threshold=3600)
+    catalog.write_catalog(tmp_path / "cat", catalog_name="cat", progress_bar=False)
+
+    reopened = lsdb.open_catalog(tmp_path / "cat")
+    margin = reopened.margin
+    expected = len(margin.compute(progress_bar=False))
+    assert expected > 0
+    assert len(margin.partitions[:].compute(progress_bar=False)) == expected

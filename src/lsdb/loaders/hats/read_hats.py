@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Callable
 
@@ -373,11 +374,14 @@ def _load_margin_catalog(hc_catalog, config):
     """
     if config.search_filter:
         hc_catalog = config.search_filter.filter_hc_catalog(hc_catalog)
-        pyarrow_filter = _generate_pyarrow_filters_from_moc(hc_catalog)
-        if len(pyarrow_filter) > 0 and not config.filters:
-            config.filters = pyarrow_filter
-    operation = _load_operation(hc_catalog, config)
-    margin = MarginCatalog(operation, hc_catalog, loading_config=config)
+    # A margin partition is stored under the pixel it augments, and the rows it holds lie
+    # outside that pixel, so a healpix range filter - whether derived from the margin MOC
+    # or inherited from the main catalog's load - would drop valid rows (issue #1732).
+    margin_config = config
+    if config.filters is not None and not config.user_provided_filters:
+        margin_config = replace(config, filters=None)
+    operation = _load_operation(hc_catalog, margin_config)
+    margin = MarginCatalog(operation, hc_catalog, loading_config=margin_config)
     if config.search_filter is not None:
         margin = margin.search(config.search_filter)
     return margin
