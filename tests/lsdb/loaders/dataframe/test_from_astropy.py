@@ -21,6 +21,26 @@ def test_from_astropy_table():
     assert "dec" in catalog.columns
 
 
+def test_from_astropy_names_the_catalog_after_itself():
+    data = {
+        "ra": [10.0, 20.0, 30.0],
+        "dec": [-10.0, -20.0, -30.0],
+    }
+    catalog = lsdb.from_astropy(Table(data), ra_column="ra", dec_column="dec")
+
+    assert catalog.name == "from_astropy"
+
+
+def test_from_astropy_honors_an_explicit_catalog_name():
+    data = {
+        "ra": [10.0, 20.0, 30.0],
+        "dec": [-10.0, -20.0, -30.0],
+    }
+    catalog = lsdb.from_astropy(Table(data), ra_column="ra", dec_column="dec", catalog_name="toy_catalog")
+
+    assert catalog.name == "toy_catalog"
+
+
 def test_from_astropy_qtable():
     a = np.array([1, 4, 5], dtype=np.int32)
     b = [2.0, 5.0, 8.5]

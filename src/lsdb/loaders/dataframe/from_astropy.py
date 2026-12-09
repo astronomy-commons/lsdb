@@ -23,6 +23,7 @@ def from_astropy(
     use_pyarrow_types: bool = True,
     schema: pa.Schema | None = None,
     flatten_tensors: bool = False,
+    catalog_name: str = "from_astropy",
     **kwargs,
 ):
     """Load a catalog from an Astropy Table.
@@ -79,6 +80,8 @@ def from_astropy(
     flatten_tensors : bool, default False
         If True, flattens multidimensional columns to 2D arrays in the
         resulting catalog.
+    catalog_name : str, default 'from_astropy'
+        The name of the resulting catalog.
     **kwargs
         Additional arguments to pass along to LSDB.from_dataframe.
 
@@ -125,6 +128,7 @@ def from_astropy(
         moc_max_order=moc_max_order,
         use_pyarrow_types=use_pyarrow_types,
         schema=schema,
+        catalog_name=catalog_name,
         **kwargs,
     )
 
