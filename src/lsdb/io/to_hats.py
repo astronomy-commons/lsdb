@@ -287,8 +287,7 @@ def to_hats(
         The name of the output catalog
     default_columns : list[str] or None, default None
         A metadata property with the list of the columns in the
-        catalog to be loaded by default. Uses the default columns from the original hats
-        catalog if they exist.
+        catalog to be loaded by default. If None, no default columns are written.
     inherit_provenance : bool, default False
         If the original catalog had some provenance info (like creator or bib references),
         should this new catalog retain all of it?

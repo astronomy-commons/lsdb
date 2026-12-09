@@ -38,8 +38,7 @@ def to_collection(
         The name of the catalog to be saved
     default_columns : list[str] or None, default None
         A metadata property with the list of the columns in the
-        catalog to be loaded by default. By default, uses the default columns from the
-        original hats catalog if they exist.
+        catalog to be loaded by default. If None, no default columns are written.
     overwrite : bool, default False
         If True existing collection is overwritten
     resume : bool, default False
