@@ -1156,9 +1156,16 @@ class Catalog(HealpixDataset):
         are dropped). With ``how="left"``, the rows of the left catalog without a match are kept too, with
         missing values in the columns of the right catalog.
 
-        The operation only joins data from matching partitions, and does not join rows that have a matching
-        column value but are in separate partitions in the sky. For a more general join, consider using Dasks
-        `merge` function by converting the catalog to a Dask DataFrame with `to_dask_dataframe`.
+        The two catalogs do not need the same partitioning. LSDB aligns their partitions by sky region:
+        a partition of one catalog is joined with the partitions of the other that overlap it, so the two
+        can use different orders and different pixel boundaries. When the right catalog has a margin
+        cache, it is used to catch objects just across a partition boundary; without one the result may be
+        incomplete and a warning is raised.
+
+        A row therefore only matches rows of ``other`` in the same part of the sky. If the join key matches
+        a row in a different region, or outside the coverage of ``other``, there is no match. To join on the
+        key alone, regardless of position on the sky, convert the catalog to a Dask DataFrame with
+        ``to_dask_dataframe`` and use Dask's ``merge``.
 
         Parameters
         ----------
@@ -1302,10 +1309,16 @@ class Catalog(HealpixDataset):
         are encoded within a column in the resulting dataframe. For more information, view the
         `nested-dask documentation <https://nested-dask.readthedocs.io/en/latest/>`__.
 
-        The operation only joins data from matching partitions and their margin caches, and does not join rows
-        that have a matching column value but are in separate partitions in the sky. For a more general join,
-        consider using Dasks `merge` function by converting the catalog to a Dask DataFrame with
-        `to_dask_dataframe`.
+        The two catalogs do not need the same partitioning. LSDB aligns their partitions by sky region:
+        a partition of one catalog is joined with the partitions of the other that overlap it, so the two
+        can use different orders and different pixel boundaries. When the right catalog has a margin
+        cache, it is used to catch objects just across a partition boundary; without one the result may be
+        incomplete and a warning is raised.
+
+        A row therefore only matches rows of ``other`` in the same part of the sky. If the join key matches
+        a row in a different region, or outside the coverage of ``other``, there is no match. To join on the
+        key alone, regardless of position on the sky, convert the catalog to a Dask DataFrame with
+        ``to_dask_dataframe`` and use Dask's ``merge``.
 
         Parameters
         ----------
