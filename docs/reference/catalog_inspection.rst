@@ -16,4 +16,5 @@ Inspection Methods
     Catalog.plot_pixels
     Catalog.plot_coverage
     Catalog.plot_points
+    Catalog.plot_density
     Catalog.__len__

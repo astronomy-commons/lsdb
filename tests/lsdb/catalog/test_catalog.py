@@ -631,6 +631,34 @@ def test_plot_coverage(small_sky_order1_catalog, mocker):
     )
 
 
+@pytest.mark.usefixtures("reset_matplotlib")
+def test_plot_density(small_sky_order1_catalog, mocker):
+    # run a few calls of plot_density that exercises some of the args
+    # and only verifying that no errors were raised
+    _ = pytest.importorskip("matplotlib.pyplot")
+
+    # no args
+    plot_density_spy = mocker.spy(hats.catalog.healpix_dataset.healpix_dataset, "plot_density")
+    fig, ax = small_sky_order1_catalog.plot_density()
+    plot_density_spy.assert_called_once()
+    assert plot_density_spy.call_args.args[0] == small_sky_order1_catalog.hc_structure
+
+    # documented args
+    plot_density_spy.reset_mock()
+    fig, ax = small_sky_order1_catalog.plot_density(
+        plot_title="Title",
+        order=1,
+        unit=u.deg * u.deg,
+        projection="HPX",
+        fov=(0.5 * u.deg, 0.5 * u.deg),
+        center=SkyCoord(179.8, 9.7, unit="deg"),
+        ax=ax,
+        fig=fig,
+    )
+    plot_density_spy.assert_called_once()
+    assert plot_density_spy.call_args.args[0] == small_sky_order1_catalog.hc_structure
+
+
 def test_aggregate_column_statistics(small_sky_order1_catalog):
     def assert_column_stat_as_floats(
         result_frame, column_name, min_value=None, max_value=None, row_count=None
