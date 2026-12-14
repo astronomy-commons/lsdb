@@ -373,9 +373,6 @@ def _load_margin_catalog(hc_catalog, config):
     """
     if config.search_filter:
         hc_catalog = config.search_filter.filter_hc_catalog(hc_catalog)
-        pyarrow_filter = _generate_pyarrow_filters_from_moc(hc_catalog)
-        if len(pyarrow_filter) > 0 and not config.filters:
-            config.filters = pyarrow_filter
     operation = _load_operation(hc_catalog, config)
     margin = MarginCatalog(operation, hc_catalog, loading_config=config)
     if config.search_filter is not None:
