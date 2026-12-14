@@ -59,7 +59,11 @@ from lsdb.operations.lsdb_ops import MapPartitions
 from lsdb.operations.operation import Operation
 
 if TYPE_CHECKING:
+    import astropy.units.Unit
+    from astropy.coordinates import SkyCoord
+    from astropy.units import Quantity
     from astropy.visualization.wcsaxes import WCSAxes
+    from matplotlib.colors import Colormap
     from matplotlib.figure import Figure
 
 
@@ -1833,12 +1837,48 @@ class Catalog(HealpixDataset):
                 npix_parquet_name=npix_parquet_name,
             )
 
-    def plot_density(self, **kwargs) -> tuple[Figure, WCSAxes]:
+    def plot_density(
+        self,
+        *,
+        plot_title: str | None = None,
+        order: int | None = None,
+        unit: astropy.units.Unit | None = None,
+        projection: str = "MOL",
+        cmap: str | Colormap = "viridis",
+        fov: Quantity | tuple[Quantity, Quantity] = None,
+        center: SkyCoord | None = None,
+        ax: WCSAxes | None = None,
+        fig: Figure | None = None,
+        **kwargs,
+    ) -> tuple[Figure, WCSAxes]:
         """Create a visual map of the density of input points of a catalog on-disk.
 
         Parameters
         ----------
-        **kwargs
+        plot_title : str | None
+            Optional title for the plot
+        order : int
+            Optionally reduce the display healpix order, and aggregate smaller tiles. (Default value = None)
+        unit : astropy.units.Unit
+            Unit to show for the angle for angular density. (Default value = None)
+        projection : str
+            The projection to use in the WCS. Available projections listed at
+            https://docs.astropy.org/en/stable/wcs/supported_projections.html
+        cmap : str | Colormap
+            The matplotlib colormap to plot with
+        fov : Quantity or Quantity | tuple[Quantity, Quantity]
+            The Field of View of the WCS. Must be an astropy Quantity with an angular unit,
+            or a tuple of quantities for different longitude and latitude FOVs (Default covers the full sky)
+        center : SkyCoord | None
+            The center of the projection in the WCS (Default: SkyCoord(0, 0))
+        ax : WCSAxes | None
+            The matplotlib axes to plot onto. If None, an axes will be created to be used. If
+            specified, the axes must be an astropy WCSAxes, and the `wcs` parameter must be set with the WCS
+            object used in the axes. (Default: None)
+        fig : Figure | None
+            The matplotlib figure to add the axes to. If None, one will be created, unless
+            ax is specified (Default: None)
+        **kwargs :
             Additional keyword arguments to pass to hats.Catalog.plot_density
 
         Returns
@@ -1862,4 +1902,15 @@ class Catalog(HealpixDataset):
         >>> catalog = lsdb.open_catalog("my-catalog")
         >>> fig, ax = catalog.plot_density()  # doctest: +SKIP
         """
-        return self.hc_structure.plot_density(**kwargs)
+        return self.hc_structure.plot_density(
+            plot_title=plot_title,
+            order=order,
+            unit=unit,
+            projection=projection,
+            cmap=cmap,
+            fov=fov,
+            center=center,
+            ax=ax,
+            fig=fig,
+            **kwargs,
+        )
