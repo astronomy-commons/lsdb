@@ -290,9 +290,9 @@ Understanding common Dask errors and warnings
 About
 ----------------------------------------
 
-**Authors**: Kostya Malanchev
+**Authors**: Kostya Malanchev, Heather Sestili
 
-**Last updated on**: April 27, 2026
+**Last updated on**: Dec 14, 2026
 
 If you use ``lsdb`` for published research, please cite following 
 `instructions <https://docs.lsdb.io/en/stable/citation.html>`__.
