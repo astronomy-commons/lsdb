@@ -11,6 +11,7 @@ from upath import UPath
 
 from lsdb.catalog.dataset.healpix_dataset import HealpixDataset
 from lsdb.loaders.hats.hats_loading_config import HatsLoadingConfig
+from lsdb.operations.functions.partition_indexer import MarginPartitionIndexer
 from lsdb.operations.operation import Operation
 
 if TYPE_CHECKING:
@@ -29,6 +30,15 @@ class MarginCatalog(HealpixDataset):
         loading_config: HatsLoadingConfig | None = None,
     ):
         super().__init__(operation, hc_structure, loading_config=loading_config)
+
+    @property
+    def partitions(self):
+        """Returns the partitions of the margin catalog
+
+        Indexing selects exactly the requested margin partitions. Each one holds the rows
+        that lie outside of its pixel, within the margin threshold of the pixel boundary.
+        """
+        return MarginPartitionIndexer(self)
 
     @deprecated(
         version="0.7.3", reason="`to_hats` will be removed in the future, " "use `write_catalog` instead."
