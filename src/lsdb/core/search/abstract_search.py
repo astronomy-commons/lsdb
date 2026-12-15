@@ -49,7 +49,11 @@ class AbstractSearch(ABC):
         if not self.fine:
             # If running a coarse search, the coverage of the catalog will match the healpix pixels the
             # catalog is filtered to, not the finer filtered moc of the filtered catalog.
-            filtered_cat.moc = previous_moc.intersection(filtered_cat.pixel_tree.to_moc()) if previous_moc is not None else None
+            filtered_cat.moc = (
+                previous_moc.intersection(filtered_cat.pixel_tree.to_moc())
+                if previous_moc is not None
+                else None
+            )
         return filtered_cat
 
     def perform_hc_catalog_filter(self, hc_structure: HCCatalogTypeVar) -> HCCatalogTypeVar:

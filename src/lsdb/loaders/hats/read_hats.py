@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Callable
 from pathlib import Path
 
@@ -355,10 +356,17 @@ def _load_object_catalog(hc_catalog, config):
         catalog = catalog.search(config.search_filter)
     if config.margin_cache is not None:
         margin_hc_catalog = hc.read_hats(config.margin_cache, single_catalog=True, read_moc=False)
-        margin = _load_margin_catalog(margin_hc_catalog, config)
+        coarse_search = config.search_filter is not None and not config.search_filter.fine
+        # A coarse search keeps whole partitions of the catalog, so the margin is not filtered by the
+        # search itself, but to the points within the partitions that the catalog kept.
+        margin_config = dataclasses.replace(config, search_filter=None) if coarse_search else config
+        margin = _load_margin_catalog(margin_hc_catalog, margin_config)
         # only validate margin catalog if it's non-empty
         if margin_hc_catalog.catalog_info.total_rows != 0:
             _validate_margin_catalog(margin, catalog)
+        if coarse_search:
+            # pylint: disable=protected-access
+            margin = margin._filter_to_pixels(catalog.get_healpix_pixels())
         catalog.margin = margin
     return catalog
 

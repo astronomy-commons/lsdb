@@ -6,12 +6,16 @@ from typing import TYPE_CHECKING
 import hats as hc
 import pandas as pd
 from deprecated import deprecated  # type: ignore
+from hats import HealpixPixel
 from hats.io import paths
+from typing_extensions import Self
 from upath import UPath
 
 from lsdb.catalog.dataset.healpix_dataset import HealpixDataset
+from lsdb.core.search.region_search import PixelSearch
 from lsdb.loaders.hats.hats_loading_config import HatsLoadingConfig
 from lsdb.operations.functions.partition_indexer import MarginPartitionIndexer
+from lsdb.operations.lsdb_ops import SelectPixels
 from lsdb.operations.operation import Operation
 
 if TYPE_CHECKING:
@@ -39,6 +43,31 @@ class MarginCatalog(HealpixDataset):
         that lie outside of its pixel, within the margin threshold of the pixel boundary.
         """
         return MarginPartitionIndexer(self)
+
+    def _filter_to_pixels(self, pixels: list[HealpixPixel]) -> Self:
+        """Filters the margin to the points that lie within the given healpix pixels.
+
+        Note this means the points themselves, which means the margin will contain neighboring pixels
+        filtered to only the points within the specified pixels.
+
+        Does not raise on empty pixels list unlike normal pixel search.
+
+        Parameters
+        ----------
+        pixels : list[HealpixPixel]
+            The pixels of the partitions to filter the margin points to.
+
+        Returns
+        -------
+        MarginCatalog
+            A margin containing only the points within the given pixels.
+        """
+        if len(pixels) == 0:
+            empty_structure = self._create_modified_hc_structure(updated_pixels=[])
+            empty_op = SelectPixels(self._operation, [])
+            return self._create_updated_dataset(op=empty_op, hc_structure=empty_structure)
+        search_pixels: list[tuple[int, int] | HealpixPixel] = list(pixels)
+        return self.search(PixelSearch(search_pixels, fine=True))
 
     @deprecated(
         version="0.7.3", reason="`to_hats` will be removed in the future, " "use `write_catalog` instead."

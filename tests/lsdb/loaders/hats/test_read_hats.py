@@ -492,7 +492,15 @@ def test_read_hats_pixel_search_radec(small_sky_order1_collection_dir):
     )
     assert filtered_catalog.get_healpix_pixels() == [HealpixPixel(1, 46)]
     assert filtered_catalog.margin is not None
-    assert filtered_catalog.margin.get_healpix_pixels() == [HealpixPixel(1, 46)]
+    # The margin has the points within the partition of the catalog, which are in the margin
+    # partitions of the pixels around it. The margin partition of the pixel itself has none.
+    assert filtered_catalog.margin.get_healpix_pixels() == [
+        HealpixPixel(1, pixel) for pixel in (44, 45, 46, 47)
+    ]
+    margin_df = filtered_catalog.margin.compute()
+    assert len(margin_df) > 0
+    assert (margin_df.index.to_numpy() >> (2 * (29 - 1)) == 46).all()
+    assert len(filtered_catalog.margin.partitions[HealpixPixel(1, 46)].compute()) == 0
 
 
 def test_read_hats_subset_with_cone_search(small_sky_order1_dir, small_sky_order1_catalog):
