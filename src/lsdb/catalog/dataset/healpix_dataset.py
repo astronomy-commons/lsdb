@@ -4,9 +4,9 @@ import logging
 import random
 import sys
 import warnings
-from collections.abc import Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Iterable, Literal, Optional, Type, cast, overload
+from typing import TYPE_CHECKING, Any, Literal, Self, cast, overload
 
 import astropy
 import dask.dataframe as dd
@@ -32,7 +32,6 @@ from nested_pandas.series.packer import pack_lists
 from pandas._typing import Renamer
 from tqdm.auto import tqdm
 from tqdm.dask import TqdmCallback
-from typing_extensions import Self
 from upath import UPath
 
 from lsdb import io
@@ -1773,7 +1772,7 @@ class HealpixDataset:
         fov: Quantity | tuple[Quantity, Quantity] | None = None,
         center: SkyCoord | None = None,
         wcs: astropy.wcs.WCS | None = None,
-        frame_class: Type[BaseFrame] | None = None,
+        frame_class: type[BaseFrame] | None = None,
         ax: WCSAxes | None = None,
         fig: Figure | None = None,
         **kwargs,
@@ -1942,7 +1941,7 @@ class HealpixDataset:
             f"Expect up to {disk_size} on DISK."
         )
 
-    def moc_footprint(self, resolution: Optional[int | str] = None) -> MOC:
+    def moc_footprint(self, resolution: int | str | None = None) -> MOC:
         """Return the catalog's MOC at the requested resolution.
 
         A MOC (Multi-Order Coverage map) is a map of all HEALPix pixels that contain the catalog's entries.
