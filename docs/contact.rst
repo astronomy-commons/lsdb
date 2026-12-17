@@ -28,4 +28,4 @@ making our products better, or pretty much anything else, reach out!
 
 However you reach out, we want to make sure that any discourse is open and 
 inclusive, and we ask that everyone involved read and adhere to the 
-`LINCC Frameworks Code of Conduct <https://lsstdiscoveryalliance.org/programs/lincc-frameworks/code-conduct/>`_
+`LINCC Frameworks Code of Conduct <https://lsstdiscoveryalliance.org/lsst-discovery-alliance-programs/lincc-frameworks/lincc-frameworks-code-conduct/>`_
