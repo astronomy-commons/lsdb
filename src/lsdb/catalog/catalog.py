@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import warnings
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Literal, overload
+from typing import TYPE_CHECKING, Any, Literal, Self, overload
 
 import dask.dataframe as dd
 import hats as hc
@@ -19,7 +19,6 @@ from hats.pixel_math import HealpixPixel
 from hats.pixel_math.spatial_index import SPATIAL_INDEX_COLUMN, SPATIAL_INDEX_ORDER
 from pandas._typing import Renamer
 from tqdm.auto import tqdm
-from typing_extensions import Self
 from upath import UPath
 
 from lsdb import io

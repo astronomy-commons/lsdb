@@ -91,17 +91,15 @@ def test_to_association_join_through_roundtrip(
     )
 
     # Make sure that the new properties contain the `addl_hats_property` from above.
-    expected_extra_properties = set(
-        [
-            "primary_catalog",
-            "primary_column",
-            "primary_column_association",
-            "join_catalog",
-            "join_column_association",
-            "join_column",
-            "obs_regime",
-        ]
-    )
+    expected_extra_properties = {
+        "primary_catalog",
+        "primary_column",
+        "primary_column_association",
+        "join_catalog",
+        "join_column_association",
+        "join_column",
+        "obs_regime",
+    }
     extra_properties = set(association_table.hc_structure.catalog_info.extra_dict().keys()) | set(
         association_table.hc_structure.catalog_info.explicit_dict().keys()
     )
