@@ -419,6 +419,9 @@ def to_hats(
                 base_catalog_path, histogram_order, histograms, skymap_alt_orders=skymap_alt_orders
             )
 
+    remove_histogram_files(base_catalog_path)
+    remove_done_files(base_catalog_path)
+
     addl_hats_properties = (
         new_provenance_properties(base_catalog_path, inherit_provenance=inherit_provenance)
         | addl_hats_properties
@@ -437,9 +440,6 @@ def to_hats(
         **addl_hats_properties,
     )
     new_hc_structure.catalog_info.to_properties_file(base_catalog_path)
-
-    remove_histogram_files(base_catalog_path)
-    remove_done_files(base_catalog_path)
 
     if create_summary:
         write_catalog_summary_file(base_catalog_path, fmt="markdown", huggingface_metadata=False)

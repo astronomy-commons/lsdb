@@ -13,6 +13,7 @@ from distributed import Client
 from hats.catalog import PartitionInfo, TableProperties
 from hats.io.file_io import get_upath_for_protocol, read_fits_image
 from hats.io.paths import get_data_thumbnail_pointer
+from hats.io.size_estimates import estimate_dir_size
 from hats.io.validation import is_valid_collection
 from hats.pixel_math.sparse_histogram import SparseHistogram
 from hats.testing import assert_catalog_info_is_correct
@@ -740,3 +741,19 @@ def test_saved_schemas(small_sky_order1_catalog, tmp_path):
         assert is_valid_collection(path)
         cat = lsdb.open_catalog(path)
         assert cat.hc_structure.schema.equals(orig_schema)
+
+
+def test_write_catalog_hats_estsize_excludes_temp_files(tmp_path):
+    """Test that hats_estsize does not include temporary histogram/done files."""
+    rng = np.random.default_rng(0)
+    n = 2_000
+    df = pd.DataFrame({"ra": rng.uniform(0, 360, n), "dec": rng.uniform(-90, 90, n), "x": rng.random(n)})
+    catalog = lsdb.from_dataframe(df, catalog_name="small", margin_threshold=None)
+    out_path = tmp_path / "small"
+    catalog.write_catalog(out_path, overwrite=True, as_collection=False, progress_bar=False)
+
+    recorded_kib = TableProperties.read_from_dir(out_path).hats_estsize
+    actual_kib = estimate_dir_size(out_path, divisor=1024)
+    assert recorded_kib is not None
+    assert abs(recorded_kib - actual_kib) <= 1
+    assert recorded_kib <= actual_kib
