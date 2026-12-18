@@ -907,7 +907,12 @@ class Catalog(HealpixDataset):
 
         """
         cat = super().search(search)
-        cat.margin = self.margin.search(search) if self.margin is not None else None
+        if self.margin is None:
+            cat.margin = None
+        elif search.fine:
+            cat.margin = self.margin.search(search)
+        else:
+            cat.margin = self.margin._filter_to_pixels(cat.get_healpix_pixels())
         cat.hc_collection = self.hc_collection
         cat.extensions = self.extensions
         return cat
