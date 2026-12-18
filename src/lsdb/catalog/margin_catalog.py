@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 import hats as hc
 import pandas as pd
 from deprecated import deprecated  # type: ignore
 from hats import HealpixPixel
 from hats.io import paths
-from typing_extensions import Self
 from upath import UPath
 
 from lsdb.catalog.dataset.healpix_dataset import HealpixDataset
