@@ -22,9 +22,9 @@ This simple example runs a local cluster and starts a client connected to it.
     from dask.distributed import Client
     from lsdb import open_catalog, ConeSearch
 
-    catalog = lsdb.open_catalog(
+    catalog = open_catalog(
         's3://stpubdata/gaia/gaia_dr3/public/hats',
-        search_filter=ConeSearch(ra=0, dec=0, radius=1),
+        search_filter=ConeSearch(ra=0, dec=0, radius_arcsec=1),
     )
     client = Client()
     df = catalog.compute()
@@ -290,9 +290,9 @@ Understanding common Dask errors and warnings
 About
 ----------------------------------------
 
-**Authors**: Kostya Malanchev
+**Authors**: Kostya Malanchev, Heather Sestili
 
-**Last updated on**: April 27, 2026
+**Last updated on**: Dec 14, 2026
 
 If you use ``lsdb`` for published research, please cite following 
 `instructions <https://docs.lsdb.io/en/stable/citation.html>`__.

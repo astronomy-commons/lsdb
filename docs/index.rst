@@ -8,8 +8,8 @@ LSDB
 
 LSDB is a python tool for scalable analysis of large catalogs (e.g. analyzing, querying 
 and/or crossmatching ~10⁹ sources). It aims to address large-scale data processing 
-challenges expected from upcoming surveys, such as `LSST <https://www.lsst.org/about>`_,
-`Euclid <https://www.euclid-ec.org>`_, `Roman <https://roman.gsfc.nasa.gov>`_, and the
+challenges expected from upcoming surveys, such as `LSST <https://rubinobservatory.org/>`_,
+`Euclid <https://www.cosmos.esa.int/web/euclid>`_, `Roman <https://roman.gsfc.nasa.gov>`_, and the
 `Schmidt Observatory System <https://www.schmidtsciences.org/schmidt-observatory-system/>`_.
 
 
