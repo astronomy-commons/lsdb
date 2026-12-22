@@ -35,7 +35,7 @@ class MarginCatalog(HealpixDataset):
         super().__init__(operation, hc_structure, loading_config=loading_config)
 
     @property
-    def partitions(self):
+    def partitions(self) -> MarginPartitionIndexer:
         """Returns the partitions of the margin catalog
 
         Indexing selects exactly the requested margin partitions. Each one holds the rows

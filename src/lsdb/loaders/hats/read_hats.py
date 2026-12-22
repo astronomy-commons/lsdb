@@ -361,12 +361,12 @@ def _load_object_catalog(hc_catalog, config):
         # search itself, but to the points within the partitions that the catalog kept.
         margin_config = dataclasses.replace(config, search_filter=None) if coarse_search else config
         margin = _load_margin_catalog(margin_hc_catalog, margin_config)
-        # only validate margin catalog if it's non-empty
-        if margin_hc_catalog.catalog_info.total_rows != 0:
-            _validate_margin_catalog(margin, catalog)
         if coarse_search:
             # pylint: disable=protected-access
             margin = margin._filter_to_pixels(catalog.get_healpix_pixels())
+        # only validate margin catalog if it's non-empty
+        if margin_hc_catalog.catalog_info.total_rows != 0:
+            _validate_margin_catalog(margin, catalog)
         catalog.margin = margin
     return catalog
 
