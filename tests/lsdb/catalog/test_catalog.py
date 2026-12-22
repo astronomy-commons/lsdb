@@ -984,6 +984,25 @@ def test_square_bracket_multiple_partitions(small_sky_order1_catalog):
         pd.testing.assert_frame_equal(original_partition.compute(), subset_partition.compute())
 
 
+def test_partitions_raise_for_pixels_not_in_catalog(small_sky_order1_catalog):
+    pixels = small_sky_order1_catalog.get_healpix_pixels()
+    missing_pixel = HealpixPixel(1, 0)
+    assert missing_pixel not in pixels
+    with pytest.raises(ValueError, match="no partitions for the pixels"):
+        _ = small_sky_order1_catalog.partitions[missing_pixel]
+    with pytest.raises(ValueError, match="no partitions for the pixels"):
+        _ = small_sky_order1_catalog.partitions[[pixels[0], missing_pixel]]
+    # Pixels must match a partition exactly, overlapping it is not enough
+    with pytest.raises(ValueError, match="no partitions for the pixels"):
+        _ = small_sky_order1_catalog.partitions[HealpixPixel(pixels[0].order - 1, pixels[0].pixel >> 2)]
+    with pytest.raises(ValueError, match="no partitions for the pixels"):
+        _ = small_sky_order1_catalog.partitions[HealpixPixel(pixels[0].order + 1, pixels[0].pixel << 2)]
+    with pytest.raises(IndexError):
+        _ = small_sky_order1_catalog.partitions[len(pixels)]
+    with pytest.raises(ValueError, match="No partitions were selected"):
+        _ = small_sky_order1_catalog.partitions[len(pixels) :]
+
+
 def test_square_bracket_slice_partitions(small_sky_order1_catalog):
     subset = small_sky_order1_catalog.partitions[:2]
     assert isinstance(subset, Catalog)

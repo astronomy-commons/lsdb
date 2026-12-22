@@ -752,7 +752,7 @@ class HealpixDataset:
         return self._create_updated_dataset(op=filtered_op, hc_structure=updated_structure)
 
     @property
-    def partitions(self):
+    def partitions(self) -> PartitionIndexer:
         """Returns the partitions of the catalog"""
         return PartitionIndexer(self)
 
