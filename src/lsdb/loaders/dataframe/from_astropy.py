@@ -105,6 +105,7 @@ def from_astropy(
     1176808107119886823  20.0 -20.0       16.5
     2510306432296314470  30.0 -30.0       14.2
     """
+    kwargs.setdefault("catalog_name", "from_lsdb_astropy")
     # Go through pyarrow to convert the table to a dataframe.
     # Don't use table.to_pandas() as that would lose multidimensional column support
     arrow_table = _astropy_to_pyarrow_table(table, flatten_tensors=flatten_tensors)
