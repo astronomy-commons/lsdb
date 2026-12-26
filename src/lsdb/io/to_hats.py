@@ -13,6 +13,7 @@ import pyarrow.parquet as pq
 from hats.catalog import CatalogType, PartitionInfo
 from hats.catalog.healpix_dataset.healpix_dataset import HealpixDataset as HCHealpixDataset
 from hats.io import file_io
+from hats.io.size_estimates import estimate_dir_size
 from hats.io.skymap import write_skymap
 from hats.io.summary_file import write_catalog_summary_file
 from hats.pixel_math import HealpixPixel, spatial_index_to_healpix
@@ -408,6 +409,7 @@ def to_hats(
 
     if not addl_hats_properties:
         addl_hats_properties = {}
+    user_supplied_estsize = "hats_estsize" in addl_hats_properties
 
     if catalog.hc_structure.catalog_info.catalog_type in (CatalogType.OBJECT, CatalogType.SOURCE):
         addl_hats_properties = addl_hats_properties | {
@@ -440,6 +442,17 @@ def to_hats(
 
     remove_histogram_files(base_catalog_path)
     remove_done_files(base_catalog_path)
+
+    # hats_estsize was estimated (via the provenance properties) before the
+    # temporary histogram/done files above were removed, so it overestimates
+    # the size of the finished catalog. Re-estimate now that they are gone
+    # and rewrite hats.properties with the corrected value. This is done
+    # before writing the summary so the summary reports the corrected size.
+    if not user_supplied_estsize:
+        new_hc_structure.catalog_info = new_hc_structure.catalog_info.copy_and_update(
+            hats_estsize=estimate_dir_size(base_catalog_path, divisor=1024)
+        )
+        new_hc_structure.catalog_info.to_properties_file(base_catalog_path)
 
     if create_summary:
         write_catalog_summary_file(base_catalog_path, fmt="markdown", huggingface_metadata=False)

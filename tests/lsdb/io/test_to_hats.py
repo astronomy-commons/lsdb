@@ -740,3 +740,30 @@ def test_saved_schemas(small_sky_order1_catalog, tmp_path):
         assert is_valid_collection(path)
         cat = lsdb.open_catalog(path)
         assert cat.hc_structure.schema.equals(orig_schema)
+
+
+def test_write_catalog_estsize_excludes_temporary_files(tmp_path):
+    """hats_estsize must not count the temporary histogram/done files.
+
+    Regression test: the estimate was computed before those files were
+    removed, overestimating the finished catalog size (208 KiB reported
+    for a 168 KiB catalog in the original report).
+    """
+    from hats.io.size_estimates import estimate_dir_size
+
+    rng = np.random.default_rng(0)
+    n_rows = 2_000
+    df = pd.DataFrame(
+        {"ra": rng.uniform(0, 360, n_rows), "dec": rng.uniform(-90, 90, n_rows), "x": rng.random(n_rows)}
+    )
+    catalog = lsdb.from_dataframe(df, catalog_name="small", margin_threshold=None)
+    base_catalog_path = tmp_path / "small"
+    catalog.write_catalog(base_catalog_path, overwrite=True, as_collection=False, progress_bar=False)
+
+    assert not (base_catalog_path / HISTOGRAM_DIR_NAME).exists()
+    assert not (base_catalog_path / DONE_DIR_NAME).exists()
+    reported_kib = TableProperties.read_from_dir(base_catalog_path).hats_estsize
+    actual_kib = estimate_dir_size(base_catalog_path, divisor=1024)
+    # Rewriting hats.properties with the corrected value can change its
+    # size by a byte or so, so allow 1 KiB of slack.
+    assert abs(reported_kib - actual_kib) <= 1
