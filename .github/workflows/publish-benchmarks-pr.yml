@@ -46,7 +46,7 @@ jobs:
         comment-author: 'github-actions[bot]'
         body-includes: view all benchmarks
     - name: Create or update benchmarks comment
-      uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9  # v5.0.0
+      uses: peter-evans/create-or-update-comment@ee1792e7f5fa94c6de14b15cce9615664734c35d  # v5.0.1
       with:
         comment-id: ${{ steps.find-comment.outputs.comment-id }}
         issue-number: ${{ steps.pr-info.outputs.pr }}
